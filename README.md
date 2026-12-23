@@ -6,6 +6,8 @@ Un mind map simple pour répondre à « par quoi commencer ? » : des objectifs,
 
 - Objectifs, tâches et sous-tâches en branches, au clavier ou à la souris
 - Dépendances entre tâches et objectifs ; les boucles relient sans bloquer
+- Choix « OU » : un objectif passe par une option ou une autre ; on peut retenir l'une et mettre les autres de côté
+- Glisser un élément sur un autre trace une flèche, dont on change ensuite le type (sous-tâche, dépendance, circulaire) et la couleur
 - « Faisable maintenant » met en avant ce que rien ne bloque
 - Éléments et liens déplaçables, couleurs et légende modifiables
 - Partage par lien, à plusieurs, sans compte

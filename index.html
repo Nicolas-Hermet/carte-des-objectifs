@@ -46,6 +46,8 @@ h1{font-size:18px;font-weight:700;margin:0 6px 0 0}
 .n{position:absolute;left:0;top:0;display:flex;align-items:center;gap:9px;width:max-content;max-width:270px;padding:8px 13px;border-radius:10px;border:2px solid var(--c);background:var(--bg);cursor:pointer}
 .n.l1{background:color-mix(in srgb,var(--c) 17%,var(--bg));font-weight:600}
 .n.root{background:var(--root);border-color:var(--root);color:var(--rootink);font-size:20px;font-weight:700;padding:14px 20px;border-radius:14px;max-width:310px;cursor:move}
+.n.ou{border:2px dashed var(--opt);border-radius:99px;background:var(--bg);font-weight:600;padding:7px 14px}.n.ou::before{content:"OU";font-weight:700;color:var(--opt)}.n.ou .t:empty{display:none}.n.ou.edit .t:empty{display:inline}.n.ou .fold{border-color:var(--opt)}
+.n.out,.dep.out{opacity:.38}.b.kept{color:var(--opt);opacity:1}
 .n.sel{outline:3px solid var(--hi);outline-offset:3px}
 .n .t{white-space:pre-wrap;overflow-wrap:anywhere;min-width:12px;outline:0}
 .n .t:empty::before{content:attr(data-ph);opacity:.55}
@@ -56,7 +58,7 @@ h1{font-size:18px;font-weight:700;margin:0 6px 0 0}
 .done>.chk{background:var(--c)}.done>.chk::after{content:"";width:5px;height:10px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .root .chk{border-color:currentColor}.root.done>.chk{background:var(--rootink)}.root.done>.chk::after{border-color:var(--root)}
 .b{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.8}
-.b.wait{color:var(--dep);opacity:1}.root .b.wait{color:inherit}
+.b.wait{color:var(--dep);opacity:1}.root .b.wait,.root .b.kept{color:inherit}
 .fold{position:absolute;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:var(--bg);color:var(--ink);border:2px solid var(--c);display:grid;place-items:center;font-size:13px;font-weight:700;line-height:1;opacity:0}
 .root .fold{border-color:var(--root)}
 .fold.r{right:-27px}.fold.l{left:-27px}.fold.on,.n:hover .fold,.n.sel .fold{opacity:1}
@@ -64,7 +66,7 @@ h1{font-size:18px;font-weight:700;margin:0 6px 0 0}
 .n.drag{opacity:.75;z-index:3}
 .dep{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:var(--dep);background:var(--bg);padding:1px 7px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .b.loop{color:var(--loop);opacity:1}.dep.loop{color:var(--loop)}
-.dep.ok{color:var(--ok)}.dep.sel{outline:2px solid var(--hi)}
+.dep.ok{color:var(--ok)}.dep.opt{color:var(--opt)}.dep.sel{outline:2px solid var(--hi)}
 .focus .n:not(.ready):not(.root),.focus .dep{opacity:.22}.focus #lines{opacity:.3}.focus .n.ready{outline:3px solid var(--hi);outline-offset:2px}
 #empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;pointer-events:none}
 #empty p{margin:0;max-width:36ch;font-size:18px}#empty button{pointer-events:auto}
@@ -93,11 +95,7 @@ kbd{font:inherit;font-weight:600;color:var(--ink);border:1px solid var(--line);b
 @media(max-width:640px){#bar button{padding:0 11px;font-size:14px}.keys{display:none}}
 </style>
 <div id="stage" tabindex="0" role="application" aria-label="Carte mentale. Entrée : tâche voisine. Tab : sous-tâche. Flèches : se déplacer. Échap : quitter la sélection.">
-<div id="world"><svg id="svg" aria-hidden="true"><defs>
-<marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--dep)"/></marker>
-<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ok)"/></marker>
-<marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--loop)"/></marker>
-</defs><g id="lines"></g><g id="deps"></g></svg></div>
+<div id="world"><svg id="svg" aria-hidden="true"><g id="lines"></g><g id="deps"></g></svg></div>
 <div id="empty" hidden><p>Commencez par un objectif, puis ajoutez les tâches qui permettent de l'atteindre.</p><button id="bFirst" class="main">Créer un objectif</button></div>
 <div id="zoom"><button id="zOut" aria-label="Dézoomer">−</button><button id="zFit" title="Tout afficher">Tout voir</button><button id="zTidy" title="Oublier les placements manuels">Ranger</button><button id="zIn" aria-label="Zoomer">+</button></div>
 <section id="legend" aria-label="Code couleur" hidden>
@@ -105,6 +103,7 @@ kbd{font:inherit;font-weight:600;color:var(--ink);border:1px solid var(--line);b
 <div><input type="color" id="c-dep" aria-label="Couleur : dépendance en attente"><span>Dépendance en attente</span></div>
 <div><input type="color" id="c-loop" aria-label="Couleur : dépendance circulaire"><span>Dépendance circulaire</span></div>
 <div><input type="color" id="c-ok" aria-label="Couleur : dépendance terminée"><span>Dépendance terminée</span></div>
+<div><input type="color" id="c-opt" aria-label="Couleur : choix OU"><span>Choix « OU »</span></div>
 <div><input type="color" id="c-root" aria-label="Couleur : objectif"><span>Objectif</span></div>
 <h2>Tâches</h2><p>Donnez un sens à chaque couleur, si vous voulez.</p>
 <section id="pal"></section>
@@ -141,23 +140,27 @@ const store=openMap(mapId,{invited:mapId===fromUrl&&mapId!==sessionStorage.getIt
 const $=i=>document.getElementById(i),stage=$('stage'),world=$('world');
 const NS='http://www.w3.org/2000/svg';
 // Couleurs [clair, sombre] ; la carte garde les choix dans l'élément "couleurs" {t:'c',c:{clé:hex},n:{index:sens}}
-const DEF={dep:['#c22f2f','#ff8f86'],loop:['#7a3fa0','#cf9df0'],ok:['#5d676f','#a3adb4'],root:['#1f3a4d','#d5e6f1'],0:['#8a5a3c','#d9a786'],1:['#1f7fc4','#6cbcf5'],2:['#d98a00','#f5bb4a'],3:['#23915b','#5fd097'],4:['#b0437f','#f08fc4'],5:['#168a94','#59cfd8']},NP=6;
+const DEF={dep:['#c22f2f','#ff8f86'],loop:['#7a3fa0','#cf9df0'],ok:['#5d676f','#a3adb4'],root:['#1f3a4d','#d5e6f1'],opt:['#3b4650','#cfd6db'],0:['#8a5a3c','#d9a786'],1:['#1f7fc4','#6cbcf5'],2:['#d98a00','#f5bb4a'],3:['#23915b','#5fd097'],4:['#b0437f','#f08fc4'],5:['#168a94','#59cfd8']},NP=6;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lighter=h=>'#'+rgb(h).map(v=>Math.round(v+(255-v)*.35).toString(16).padStart(2,'0')).join('');
 const inkOn=h=>{const [a,b,c]=rgb(h);return a*.299+b*.587+c*.114>150?'#10212d':'#ffffff'};
 const pair=k=>{const h=items.get('couleurs')?.c?.[k];return /^#[0-9a-f]{6}$/i.test(h||'')?[h,lighter(h)]:DEF[k]};
 const ld=(a,b=a)=>`light-dark(${a},${b})`;
 const mean=k=>String(items.get('couleurs')?.n?.[k]||'');
-// Données : une seule collection "items". Nœud {t:'n',parent,text,order,done,fold,side,color,x,y} ; dépendance {t:'l',from,to}
+// Données : une seule collection "items".
+// Nœud {t:'n',parent,text,order,done,fold,side,color,x,y,kind,pick} : sans parent, c'est un objectif, ou une tâche libre si kind='m'.
+// kind='ou' : un choix, atteint dès qu'UNE de ses options l'est (sous-éléments ou flèches qui en partent) ; pick = option retenue.
+// Flèche {t:'l',from,to,color} : "from" dépend de "to".
 const items=new Map(),dirty=new Map(),els=new Map(),depEls=new Map();
 let db=null,ready=false,saving=false,sel=null,editing=null,fresh=null,linking=null,focusMode=false;
-let undo=[],redo=[],view={x:0,y:0,k:1},hasView=false,box=new Map(),drag=null,kids=new Map(),pos={},dropT=null;
+let undo=[],redo=[],branchSel=null,view={x:0,y:0,k:1},hasView=false,box=new Map(),drag=null,kids=new Map(),pos={},dropT=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const N=id=>{const n=items.get(id);return n&&n.t==='n'?n:null};
 const links=()=>[...items].filter(([,l])=>l.t==='l'&&N(l.from)&&N(l.to));
 const isRoot=id=>{const n=N(id);return !!n&&!N(n.parent)};
+const isOu=id=>N(id)?.kind==='ou',isObj=id=>isRoot(id)&&!N(id).kind;
 const ch=id=>kids.get(id)||[];
-const name=id=>(N(id)?.text||'').trim()||(isRoot(id)?'Nouvel objectif':'Nouvelle tâche');
+const name=id=>(N(id)?.text||'').trim()||(isOu(id)?'Choix':isObj(id)?'Nouvel objectif':'Nouvelle tâche');
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 function index(){
@@ -170,25 +173,34 @@ const subtree=id=>[id,...ch(id).flatMap(subtree)];
 /* ---------- état : terminé, bloqué, faisable ---------- */
 // Une dépendance circulaire relie sans bloquer : ses tâches s'avancent ensemble.
 let memo=new Map(),depsOf=new Map(),loop=new Set();
-const firm=id=>(depsOf.get(id)||[]).filter(t=>!loop.has(id+'>'+t));
+const firm=id=>isOu(id)?[]:(depsOf.get(id)||[]).filter(t=>!loop.has(id+'>'+t));
 const looped=id=>[...loop].some(k=>k.split('>').includes(id));
 function isDone(id){
   if(memo.has(id))return memo.get(id);
   memo.set(id,false);
-  const req=[...ch(id),...(isRoot(id)?firm(id):[])];
+  if(isOu(id)){const p=kept(id),d=(p?[p]:options(id)).map(isDone).some(Boolean);memo.set(id,d);return d}
+  const req=[...ch(id),...(isObj(id)?firm(id):[])];
   const d=req.length?req.every(isDone):!!N(id).done;
   memo.set(id,d);return d;
 }
 const waits=id=>firm(id).filter(t=>!isDone(t));
-function blocked(id){for(let i=id;N(i);i=N(i).parent){if(i!==id&&isRoot(i))break;if(waits(i).length)return true}return false}
-const isReady=id=>!isRoot(id)&&!ch(id).length&&!isDone(id)&&!blocked(id);
-function leaves(id){const c=ch(id);return c.length?c.flatMap(leaves):[id]}
-function status(){memo=new Map();depsOf=new Map();for(const [,l] of links()){if(!depsOf.has(l.from))depsOf.set(l.from,[]);depsOf.get(l.from).push(l.to)}
+const options=id=>[...ch(id),...(depsOf.get(id)||[])];
+const kept=id=>options(id).includes(N(id).pick)?N(id).pick:null;
+let into=new Map(); // éléments -> origines des flèches qui y mènent
+const choices=id=>[...(isOu(N(id)?.parent)?[N(id).parent]:[]),...(into.get(id)||[]).filter(isOu)];
+// Écarté : une autre option a été retenue, et rien d'autre n'a besoin de cet élément
+function out(id,seen=new Set()){if(seen.has(id))return false;seen.add(id);for(let i=id;N(i);i=N(i).parent){const p=N(i).parent;
+  if(isOu(p)&&kept(p)&&kept(p)!==i)return true;
+  if(isRoot(i)){const f=into.get(i)||[];return f.length>0&&f.every(o=>isOu(o)&&kept(o)?kept(o)!==i||out(o,seen):N(i).kind==='m'&&out(o,seen))}}return false}
+function blocked(id){for(let i=id;N(i);i=N(i).parent){if(i!==id&&isObj(i))break;if(waits(i).length)return true}return false}
+const isReady=id=>!isObj(id)&&!isOu(id)&&!out(id)&&!ch(id).length&&!isDone(id)&&!blocked(id);
+function leaves(id){const c=isOu(id)?[]:ch(id).filter(i=>!out(i));return c.length?c.flatMap(leaves):[id]}
+function status(){memo=new Map();depsOf=new Map();into=new Map();for(const [,l] of links()){into.set(l.to,[...(into.get(l.to)||[]),l.from]);if(!depsOf.has(l.from))depsOf.set(l.from,[]);depsOf.get(l.from).push(l.to)}
   loop=new Set();for(const [,l] of links())if(loops(l.from,l.to))loop.add(l.from+'>'+l.to)}
 function loops(from,to){ // "to" dépend-il déjà de "from" ?
   const bad=new Set(subtree(from)),seen=new Set(),st=[to];
   while(st.length){const i=st.pop();if(bad.has(i))return true;if(seen.has(i))continue;seen.add(i);
-    st.push(...ch(i));for(let a=i;N(a);a=N(a).parent){if(a!==i&&isRoot(a))break;st.push(...(depsOf.get(a)||[]))}}
+    st.push(...ch(i));for(let a=i;N(a);a=N(a).parent){if(a!==i&&(isObj(a)||isOu(a)))break;st.push(...(depsOf.get(a)||[]))}}
   return false;
 }
 
@@ -228,8 +240,8 @@ let tt;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearT
 
 /* ---------- rendu ---------- */
 const branch=id=>{let i=id;while(!isRoot(i)&&!isRoot(N(i).parent))i=N(i).parent;return i};
-const hue=id=>{for(let i=id;N(i)&&!isRoot(i);i=N(i).parent)if(N(i).color!=null)return Math.abs(N(i).color|0)%NP;return 0};
-const color=id=>isRoot(id)?'var(--root)':`var(--p${hue(id)})`;
+const hue=id=>{for(let i=id;N(i)&&!isObj(i);i=N(i).parent)if(N(i).color!=null)return Math.abs(N(i).color|0)%NP;return 0};
+const color=id=>isObj(id)?'var(--root)':`var(--p${hue(id)})`;
 const pinOf=id=>drag?.id===id&&drag.pin?drag.pin:N(id).ox!=null?{ox:N(id).ox,oy:N(id).oy||0}:null;
 const sideOf=id=>{for(let i=id;N(i)&&!isRoot(i);i=N(i).parent){const p=pinOf(i);if(p)return p.ox<0?'l':'r';if(isRoot(N(i).parent))return N(i).side==='l'?'l':'r'}return 'r'};
 function paint(){
@@ -245,19 +257,22 @@ function render(){
   for(const [id,n] of items)if(n.t==='n'&&isReady(id))nReady++;
   for(const [id,e] of els)if(!vs.has(id)){els.delete(id);e.remove()}
   for(const id of vis){
-    const n=N(id),root=isRoot(id),c=ch(id);let e=els.get(id);
+    const n=N(id),root=isObj(id),ou=isOu(id),c=ch(id);let e=els.get(id);
     if(!e){e=el('div','n');e.dataset.id=id;const t=el('span','t');e.append(el('span','chk'),t,el('span','b'),el('span','fold'));e.t=t;els.set(id,e);world.append(e)}
     const [k,t,b,f]=e.children,done=isDone(id),w=waits(id).length,bl=!done&&blocked(id),lp=!done&&!bl&&looped(id);
-    e.className='n'+(root?' root':isRoot(n.parent)?' l1':'')+(sel===id?' sel':'')+(done?' done':'')+(editing===id?' edit':'')+(isReady(id)?' ready':'')+(drag?.id===id&&drag.pin?' drag':'')+(dropT===id?' in':'');
+    e.className='n'+(root?' root':ou?' ou':isRoot(id)||isRoot(n.parent)||isOu(n.parent)?' l1':'')+(out(id)?' out':'')+(sel===id?' sel':'')+(done?' done':'')+(editing===id?' edit':'')+(isReady(id)?' ready':'')+(drag?.id===id&&(drag.pin||drag.ptr)?' drag':'')+(dropT===id?' in':'');
     e.style.setProperty('--c',color(id));
     if(root&&n.color!=null){const p=pair(Math.abs(n.color|0)%NP);e.style.setProperty('--root',ld(...p));e.style.setProperty('--rootink',ld(...p.map(inkOn)))}else{e.style.removeProperty('--root');e.style.removeProperty('--rootink')}
-    k.hidden=c.length>0||(root&&!n.done);
-    t.dataset.ph=root?'Nouvel objectif':'Nouvelle tâche';
+    k.hidden=ou||c.length>0||(root&&!n.done);
+    t.dataset.ph=root?'Nouvel objectif':ou?'Quelle question ?':isOu(n.parent)?'Nouvelle option':'Nouvelle tâche';
     if(editing!==id&&t.textContent!==(n.text||''))t.textContent=n.text||'';
     const lv=c.length?leaves(id):[];
     b.hidden=!c.length&&!bl&&!lp;b.className='b'+(bl?' wait':lp&&!root?' loop':'');
     b.textContent=(c.length?lv.filter(isDone).length+'/'+lv.length:'')+(bl?(c.length?' · ':'')+(w?'en attente':'bloquée'):lp?(c.length?' · ':'')+'en boucle':'');
-    f.hidden=!c.length;f.className='fold '+(root?'r':sideOf(id))+(n.fold?' on':'');f.textContent=n.fold?subtree(id).length-1:'−';
+    const keep=choices(id).some(o=>kept(o)===id);
+    if(ou){b.hidden=false;b.className='b'+(kept(id)?' kept':'');b.textContent=done?'fait':kept(id)?'choisi':options(id).length?'à trancher':'sans option'}
+    else if(keep){b.hidden=false;b.className+=' kept';b.textContent=(b.textContent?b.textContent+' · ':'')+'retenue'}
+    f.hidden=!c.length;f.className='fold '+(isRoot(id)?'r':sideOf(id))+(n.fold?' on':'');f.textContent=n.fold?subtree(id).length-1:'−';
   }
   layout();draw();bar();
   $('empty').hidden=!ready||vis.length>0;
@@ -295,7 +310,8 @@ const edge=(b,x,y,pad=0)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2,dx=x-cx,dy=y-cy,k=Mat
 const middle=(A,B)=>[(A.x+A.w/2+B.x+B.w/2)/2,(A.y+A.h/2+B.y+B.h/2)/2];
 const bend=id=>{const v=drag?.live?.get(id),o=items.get(id);return v||(o?.mx!=null?{x:o.mx,y:o.my||0}:null)};
 function through(A,B,o,pad){const [mx,my]=middle(A,B),X=mx+o.x,Y=my+o.y,cx=2*X-mx,cy=2*Y-my,S=edge(A,cx,cy),E=edge(B,cx,cy,pad),qx=2*X-(S[0]+E[0])/2,qy=2*Y-(S[1]+E[1])/2;
-  return{d:`M${S.join(' ')}Q${qx} ${qy} ${E.join(' ')}`,x:X,y:Y}}
+  return{d:`M${S.join(' ')}Q${qx} ${qy} ${E.join(' ')}`,x:X,y:Y,tip:[qx,qy,...E]}}
+function head([a,b,x,y],col){const t=Math.atan2(y-b,x-a),P=k=>`${x-13*Math.cos(t+k)} ${y-13*Math.sin(t+k)}`,h=document.createElementNS(NS,'path');h.setAttribute('d',`M${x} ${y}L${P(.42)}L${P(-.42)}z`);h.style.fill=col;h.style.stroke='none';return h}
 const mids=new Map();
 function hit(d,key,id,A,B,x,y){const h=document.createElementNS(NS,'path');h.setAttribute('d',d);h.setAttribute('class','hit');h.dataset[key]=id;const [mx,my]=middle(A,B);mids.set(id,{x:x-mx,y:y-my});return h}
 function draw(){
@@ -305,7 +321,7 @@ function draw(){
     let x1=r?q.x+q.w:q.x,y1=q.y+q.h/2,x2=r?m.x:m.x+m.w,y2=m.y+m.h/2,mx=(x1+x2)/2,d=`M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,my=(y1+y2)/2;
     if(o){const t=through(q,m,o,0);d=t.d;mx=t.x;my=t.y}
     else if((x2-x1)*(r?1:-1)<16&&(m.y>q.y+q.h||m.y+m.h<q.y)){const v=m.y>q.y?1:-1;x1=q.x+q.w/2;x2=m.x+m.w/2;y1+=v*q.h/2;y2-=v*m.h/2;my=(y1+y2)/2;mx=(x1+x2)/2;d=`M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}`}
-    e.setAttribute('d',d);e.style.stroke=color(id);e.style.strokeWidth=isRoot(p)?3.5:2;L.append(e,hit(d,'branch',id,q,m,mx,my))}
+    e.setAttribute('d',d);e.style.stroke=color(id);e.style.strokeWidth=(isRoot(p)?3.5:2)+(branchSel===id?3:0);if(out(id))e.style.opacity=.35;L.append(e,hit(d,'branch',id,q,m,mx,my))}
   const D=$('deps');D.textContent='';const live=new Set(),pairs=new Set();
   for(const [lid,l] of links()){
     const f=shown(l.from),t=shown(l.to);if(f===t||!box.has(f)||!box.has(t))continue;
@@ -318,12 +334,15 @@ function draw(){
     const o=bend(lid),T=o&&through(A,B,o,3),d=T?T.d:`M${p[0]} ${p[1]}C${p.slice(2).join(' ')}`;
     const X=T?T.x:(p[0]+3*p[2]+3*p[4]+p[6])/8,Y=T?T.y:(p[1]+3*p[3]+3*p[5]+p[7])/8;
     const e=document.createElementNS(NS,'path');e.setAttribute('d',d);
-    e.style.cssText=`stroke:var(${ok?'--ok':lp?'--loop':'--dep'});stroke-width:${sel===lid||(two&&items.get(sel)?.from===l.to&&items.get(sel)?.to===l.from)?3.5:2};stroke-dasharray:7 6`;e.setAttribute('marker-end',`url(#${ok?'ak':lp?'al':'aw'})`);D.append(e,hit(d,'link',lid,A,B,X,Y));if(second)continue;
+    const op=isOu(l.from),pk=op&&kept(l.from),off=pk&&pk!==l.to,col=ok&&!op?'var(--ok)':l.color!=null?`var(--p${Math.abs(l.color|0)%NP})`:`var(--${op?'opt':lp?'loop':'dep'})`,on=sel===lid||(two&&items.get(sel)?.from===l.to&&items.get(sel)?.to===l.from);
+    const g=document.createElementNS(NS,'g');if(off||out(l.from))g.style.opacity=.35;e.style.cssText=`stroke:${col};stroke-width:${on?4:2.2}`+(op?'':';stroke-dasharray:7 6');
+    g.append(e,head(T?T.tip:p.slice(4),col));D.append(g,hit(d,'link',lid,A,B,X,Y));if(second)continue;
     let b=depEls.get(lid);if(!b){b=el('div','dep','dépend de');b.dataset.link=lid;depEls.set(lid,b);world.append(b)}
-    b.textContent=two?'à avancer ensemble':lp?'dépend de (boucle)':'dépend de';b.className='dep'+(ok?' ok':lp?' loop':'')+(sel===lid?' sel':'');live.add(lid);
+    b.textContent=op?(pk?(off?'écartée':'retenue'):'ou'):two?'à avancer ensemble':lp?'dépend de (boucle)':'dépend de';b.style.color=l.color!=null&&(op||!ok)?col:'';b.className='dep'+(op?' opt'+(off?' out':''):ok?' ok':lp?' loop':'')+(sel===lid?' sel':'');live.add(lid);
     const mx=T?X:X-shiftX,my=Y;
     b.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`;
   }
+  if(drag?.ptr){const A=box.get(drag.id),S=edge(A,...drag.ptr),e=document.createElementNS(NS,'path');e.setAttribute('d',`M${S.join(' ')}L${drag.ptr.join(' ')}`);e.style.cssText='stroke:var(--hi);stroke-width:3';D.append(e,head([...S,...drag.ptr],'var(--hi)'))}
   for(const [i,b] of depEls)if(!live.has(i)){b.remove();depEls.delete(i)}
 }
 function bar(){
@@ -331,43 +350,60 @@ function bar(){
   const f=document.activeElement?.closest?.('#bar');
   A.textContent='';R.textContent='';
   const btn=(t,fn,cls)=>{const b=el('button',cls,t);b.onclick=fn;A.append(b);return b};
-  const n=N(sel);
+  const n=N(sel);if(branchSel&&(sel||!N(branchSel)||isRoot(branchSel)))branchSel=null;
+  const arrow=(from,to,type,set)=>{A.append(el('span','',type==='sub'?`« ${name(to)} » est une sous-tâche de « ${name(from)} »`:type==='circ'?`« ${name(from)} » et « ${name(to)} » dépendent l'une de l'autre`:`« ${name(from)} » dépend de « ${name(to)} »`));const w=el('div');w.style.flexBasis='100%';A.append(w);
+    for(const [k,t] of [['sub','Sous-tâche'],['dep','Dépendance'],['circ','Dépendance circulaire']])btn(t,()=>k!==type&&set(k)).setAttribute('aria-pressed',k===type)};
+  const swatches=(own,first,put)=>{R.append(el('span','','Couleur'));const sw=(k,v,t)=>{const b=el('button','sw');b.style.setProperty('--s',v);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',own===k);b.onclick=()=>put(k);R.append(b)};
+    if(first)sw(-1,...first);for(let k=0;k<NP;k++)sw(k,`var(--p${k})`,mean(k)||'Couleur '+(k+1))};
   if(linking){A.append(el('span','',`Touchez ce dont « ${name(linking)} » dépend, ou le vide pour créer un nouvel objectif.`));btn('Annuler',()=>{linking=null;render()})}
   else if(n){
-    btn('+ Tâche',()=>addChild(sel),'main');btn('Dépend de…',()=>{linking=sel;render()});
-    if(!ch(sel).length)btn(n.done?'Rouvrir':'Terminer',()=>toggle(sel));
-    btn('Renommer',()=>edit(sel));
-    btn('Couleur',()=>{pick=!pick;render()}).setAttribute('aria-pressed',pick);
+    const ou=isOu(sel);btn(ou?'+ Option':'+ Tâche',()=>addChild(sel),'main');btn('+ Choix OU',()=>addChoice(sel));btn(ou?'Relier une option…':'Dépend de…',()=>{linking=sel;render()});
+    for(const o of choices(sel)){const k=kept(o)===sel;btn(k?'Ne plus retenir':'Retenir cette option',()=>{const {pick,...rest}=N(o);commit({[o]:k?rest:{...rest,pick:sel}})}).setAttribute('aria-pressed',k)}
+    if(!ou&&!ch(sel).length)btn(n.done?'Rouvrir':'Terminer',()=>toggle(sel));
+    btn(ou?'Nommer le choix':'Renommer',()=>edit(sel));
+    if(!ou)btn('Couleur',()=>{pick=!pick;render()}).setAttribute('aria-pressed',pick);
     if(n.ox!=null||n.mx!=null)btn('Position auto',()=>commit({[sel]:auto(n)}));
-    if(!isRoot(sel))btn('En faire un objectif',promote);
+    if(!ou&&!isObj(sel))btn('En faire un objectif',promote);else if(isObj(sel)&&into.get(sel))btn('En faire une tâche',()=>commit({[sel]:{...n,kind:'m',color:n.color??0}}));
     btn('Supprimer',()=>remove(sel));
-    if(pick){R.append(el('span','','Couleur'));const own=n.color!=null?Math.abs(n.color|0)%NP:isRoot(sel)?-1:hue(sel);
-      const sw=(k,v,t)=>{const b=el('button','sw');b.style.setProperty('--s',v);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',own===k);b.onclick=()=>{const {color:_,...rest}=N(sel);commit({[sel]:k<0?rest:{...rest,color:k}})};R.append(b)};
-      if(isRoot(sel))sw(-1,ld(...pair('root')),'Couleur des objectifs');
-      for(let k=0;k<NP;k++)sw(k,`var(--p${k})`,mean(k)||'Couleur '+(k+1));
+    if(pick&&!ou){swatches(n.color!=null?Math.abs(n.color|0)%NP:isObj(sel)?-1:hue(sel),isObj(sel)&&[ld(...pair('root')),'Couleur des objectifs'],k=>{const {color:_,...rest}=N(sel);commit({[sel]:k<0?rest:{...rest,color:k}})});
       const brk=el('div');brk.style.flexBasis='100%';R.append(brk)}
     const chips=(label,list,del)=>{if(!list.length)return;R.append(el('span','',label));for(const [lid,o] of list){const c=el('div','chip'),g=el('button','',name(o));g.onclick=()=>{select(o);reveal(o)};c.append(g);
       if(del){const x=el('button','','×');x.setAttribute('aria-label','Retirer la dépendance à '+name(o));x.onclick=()=>commit({[lid]:null});c.append(x)}R.append(c)}};
-    const ls=links();chips('Dépend de',ls.filter(l=>l[1].from===sel).map(l=>[l[0],l[1].to]),1);chips('Débloque',ls.filter(l=>l[1].to===sel).map(l=>[l[0],l[1].from]));
-  }else if(items.get(sel)?.t==='l'){const l=items.get(sel);const back=links().find(([,o])=>o.from===l.to&&o.to===l.from);A.append(el('span','',back?`« ${name(l.from)} » et « ${name(l.to)} » dépendent l'une de l'autre`:`« ${name(l.from)} » dépend de « ${name(l.to)} »`));btn('Supprimer le lien',()=>{const c={[sel]:null};if(back)c[back[0]]=null;sel=null;commit(c)});
+    const ls=links();chips(ou?'Options reliées':'Dépend de',ls.filter(l=>l[1].from===sel).map(l=>[l[0],l[1].to]),1);chips('Débloque',ls.filter(l=>l[1].to===sel).map(l=>[l[0],l[1].from]));
+  }else if(items.get(sel)?.t==='l'){const l=items.get(sel);const back=links().find(([,o])=>o.from===l.to&&o.to===l.from),op=isOu(l.from);
+    if(op){A.append(el('span','',`« ${name(l.to)} » est une option de « ${name(l.from)} »`));const k=kept(l.from)===l.to;btn(k?'Ne plus retenir':'Retenir cette option',()=>{const {pick,...rest}=N(l.from);commit({[l.from]:k?rest:{...rest,pick:l.to}})}).setAttribute('aria-pressed',k)}
+    else{arrow(l.from,l.to,back?'circ':'dep',k=>retype(sel,k));if(!back)btn('Inverser le sens',()=>commit({[sel]:{...l,from:l.to,to:l.from}}))}
+    swatches(l.color!=null?Math.abs(l.color|0)%NP:-1,[`var(--${op?'opt':loop.has(l.from+'>'+l.to)?'loop':'dep'})`,'Couleur du type de flèche'],k=>{const c={};for(const i of [sel,back?.[0]])if(i){const {color:_,...rest}=items.get(i);c[i]=k<0?rest:{...rest,color:k}}commit(c)});
+    btn('Supprimer le lien',()=>{const c={[sel]:null};if(back)c[back[0]]=null;sel=null;commit(c)});
     const pr=[sel,back?.[0]].filter(i=>items.get(i)?.mx!=null);if(pr.length)btn('Tracé auto',()=>commit(Object.fromEntries(pr.map(i=>[i,auto(items.get(i))]))))}
-  else{const h=el('div');h.id='hint';h.append('Glissez un élément ou un lien pour le déplacer.');const k=el('span','keys');for(const [a,b] of [['Tab','sous-tâche'],['Entrée','tâche suivante'],['Espace','renommer'],['Suppr','supprimer']])k.append(' ',el('kbd','',a),' '+b);h.append(k);A.append(h);$('bar').hidden=!items.size}
-  if(n||linking||sel)$('bar').hidden=false;
+  else if(branchSel){const id=branchSel,p=N(id).parent;
+    if(isOu(p)){A.append(el('span','',`« ${name(id)} » est une option de « ${name(p)} »`))}else arrow(p,id,'sub',k=>untie(id,k));
+    if(N(id).mx!=null)btn('Tracé auto',()=>{const {mx,my,...rest}=N(id);commit({[id]:rest})});
+    btn('Détacher',()=>untie(id));
+    swatches(hue(id),null,k=>commit({[id]:{...N(id),color:k}}))}
+  else{const h=el('div');h.id='hint';h.append('Glissez un élément sur un autre pour tracer une flèche, ou dans le vide pour le déplacer.');const k=el('span','keys');for(const [a,b] of [['Tab','sous-tâche'],['Entrée','tâche suivante'],['Espace','renommer'],['Suppr','supprimer']])k.append(' ',el('kbd','',a),' '+b);h.append(k);A.append(h);$('bar').hidden=!items.size}
+  if(n||linking||sel||branchSel)$('bar').hidden=false;
   if(f)stage.focus({preventScroll:true});
 }
 
 /* ---------- actions ---------- */
 let pick=false;
 const auto=({ox,oy,mx,my,fix,...rest})=>rest;
-function select(id){sel=id;render()}
+function select(id){sel=id;branchSel=null;render()}
 function nextOrder(p){const c=ch(p);return c.length?(N(c.at(-1)).order||0)+1:1}
 function make(p,order){
   const id=uid(),n={t:'n',parent:p,text:'',order,done:false,fold:false};
-  if(isRoot(p)){const c=ch(p),l=c.filter(i=>N(i).side==='l').length;n.side=c.length-l>l+2?'l':'r';n.color=c.length?Math.max(...c.map(i=>N(i).color|0))+1:0}
+  if(isOu(p))n.color=ch(p).length;
+  if(isRoot(p)){const c=ch(p),l=c.filter(i=>N(i).side==='l').length;n.side=c.length-l>l+2?'l':'r';if(isObj(p))n.color=c.length?Math.max(...c.map(i=>N(i).color|0))+1:0}
   return [id,n];
 }
 function born(id,extra){fresh=id;sel=id;commit(extra);edit(id);reveal(id)}
 function addChild(p){if(!N(p)||!ready)return;if(editing)stopEdit();const [id,n]=make(p,nextOrder(p)),c={[id]:n};if(N(p).fold)c[p]={...N(p),fold:false};born(id,c)}
+function addChoice(p){ // un choix OU, avec sa première option à nommer
+  if(!N(p)||!ready)return;if(editing)stopEdit();
+  const [o,c]=make(p,nextOrder(p)),id=uid();c.kind='ou';delete c.color;
+  const e={[o]:c,[id]:{t:'n',parent:o,text:'',order:1,done:false,fold:false,color:0}};if(N(p).fold)e[p]={...N(p),fold:false};born(id,e);
+}
 function addSibling(id){
   if(isRoot(id))return addChild(id);
   const p=N(id).parent,s=ch(p),i=s.indexOf(id),a=N(id).order||0,b=s[i+1]?N(s[i+1]).order||0:a+2,[nid,n]=make(p,(a+b)/2);
@@ -391,20 +427,44 @@ function remove(id){
   for(const [lid,l] of links())if(gone.has(l.from)||gone.has(l.to))c[lid]=null;
   sel=N(p)?(s[i+1]||s[i-1]||p):null;commit(c);
 }
-function promote(){
-  const id=sel,n=N(id),m=box.get(id),p=n.parent,c={};
-  const {side,color:col,...rest}=auto(n);c[id]={...rest,parent:'',order:nextOrder(''),x:m.x+m.w/2,y:Math.max(...[...box.values()].map(b=>b.y+b.h))+90};
-  ch(id).forEach((k,i)=>c[k]={...N(k),side:'r',color:N(k).color??i});
-  for(const [lid,l] of links())if(l.from===p&&l.to===id)c[lid]=null;
-  c[uid()]={t:'l',from:p,to:id};commit(c);reveal(id);
+// Devient un élément libre, là où il se trouve
+function free(id,kind){
+  const m=box.get(shown(id)),{side,...n}=auto(N(id)),c={};
+  c[id]={...n,parent:'',order:nextOrder(''),x:Math.round(m.x+m.w/2),y:Math.round(m.y+m.h/2),color:hue(id)};
+  if(isOu(id)||kind)c[id].kind=isOu(id)?'ou':kind;else{delete c[id].kind;delete c[id].color}
+  ch(id).forEach((k,i)=>c[k]={...N(k),side:sideOf(id),color:N(k).color??(kind?hue(id):i)});
+  return c;
 }
+// Devient un sous-élément de "par"
+function under(id,par){
+  const {x,y,side,kind,...n}=auto(N(id)),c={[id]:{...n,parent:par,order:nextOrder(par),color:n.color??ch(par).length%NP}};
+  if(kind==='ou')c[id].kind='ou';if(isRoot(par)&&box.get(id)&&box.get(par))c[id].side=box.get(id).x+box.get(id).w/2<box.get(par).x+box.get(par).w/2?'l':'r';
+  if(N(par).fold)c[par]={...N(par),fold:false};return c;
+}
+function promote(){const id=sel,p=N(id).parent;if(isRoot(id)){const {kind,color:_,...n}=N(id);return commit({[id]:n})}
+  const c=free(id);if(!links().some(([,l])=>l.from===p&&l.to===id))c[uid()]={t:'l',from:p,to:id};commit(c)}
+// Branche -> flèche de dépendance, ou simplement détachée si k est absent
+function untie(id,k){const p=N(id).parent,c=free(id,'m'),a=uid();if(k)c[a]={t:'l',from:p,to:id};if(k==='circ')c[uid()]={t:'l',from:id,to:p};branchSel=null;sel=k?a:id;commit(c)}
+// Flèche -> autre type
+function retype(id,k){const l=items.get(id),back=links().find(([,o])=>o.from===l.to&&o.to===l.from),c={};
+  if(k==='dep')c[back[0]]=null;
+  if(k==='circ')c[uid()]={t:'l',from:l.to,to:l.from,...(l.color!=null?{color:l.color}:{})};
+  if(k==='sub'){if(subtree(l.to).includes(l.from))return toast('Impossible : l’un contient déjà l’autre.');Object.assign(c,under(l.to,l.from));c[id]=null;if(back)c[back[0]]=null;sel=null;branchSel=l.to}
+  commit(c)}
+// Glisser un élément sur un autre : option si la cible est un choix, dépendance sinon
+function join(from,to){
+  if(!isOu(to)){linking=from;return link(to)}
+  if(subtree(from).includes(to))return render(),toast('Impossible : ce choix fait partie de cet élément.');
+  if(options(to).includes(from))return render(),toast('C’est déjà une option de ce choix.');
+  sel=null;if(isObj(from)){const a=uid();sel=a;commit({[a]:{t:'l',from:to,to:from}})}else{branchSel=from;commit(under(from,to))}
+  toast(`« ${name(from)} » est une option de « ${name(to)} ».`)}
 function link(to){
   const from=linking;linking=null;
   if(from===to)return render();
   if(links().some(([,l])=>l.from===from&&l.to===to)){render();return toast('Cette dépendance existe déjà.')}
   if(subtree(from).includes(to)||subtree(to).includes(from)){render();return toast('Ces deux éléments sont déjà dans la même branche : l’un contient l’autre.')}
-  sel=from;commit({[uid()]:{t:'l',from,to}});
-  if(loop.has(from+'>'+to))toast('Boucle créée : ces éléments s’avancent ensemble, aucun ne bloque l’autre.');
+  const a=uid();sel=a;branchSel=null;commit({[a]:{t:'l',from,to}});
+  if(loop.has(from+'>'+to)&&!isOu(from))toast('Boucle créée : ces éléments s’avancent ensemble, aucun ne bloque l’autre.');
 }
 function edit(id,txt){
   if(!N(id)||!ready)return;if(editing&&editing!==id)stopEdit();
@@ -460,11 +520,12 @@ stage.addEventListener('pointermove',e=>{
   if(!drag.moved&&Math.hypot(dx,dy)<6)return;
   const first=!drag.moved;drag.moved=true;
   if((!drag.id&&!drag.bend)||linking||!ready){stage.classList.add('pan');view.x=drag.vx+dx;view.y=drag.vy+dy;return setView()}
-  if(drag.root){drag.x=drag.bx+dx/view.k;drag.y=drag.by+dy/view.k;layout();return draw()}
   if(drag.bend){drag.live=new Map(drag.bend.map(([i,m])=>[i,{x:m.x+dx/view.k,y:m.y+dy/view.k}]));return draw()}
-  if(first){sel=drag.id;const m=box.get(drag.id),q=box.get(N(drag.id).parent);drag.o={x:m.x+m.w/2-q.x-q.w/2,y:m.y+m.h/2-q.y-q.h/2};drag.own=new Set([...subtree(drag.id),N(drag.id).parent])}
-  drag.pin={ox:Math.round(drag.o.x+dx/view.k),oy:Math.round(drag.o.y+dy/view.k)};
+  if(first){sel=drag.id;branchSel=null;drag.own=new Set(subtree(drag.id));if(!drag.root){const m=box.get(drag.id),q=box.get(N(drag.id).parent);drag.o={x:m.x+m.w/2-q.x-q.w/2,y:m.y+m.h/2-q.y-q.h/2};drag.own.add(N(drag.id).parent)}}
   const p=toWorld(e);dropT=null;for(const [i,m] of box)if(!drag.own.has(i)&&p.x>m.x&&p.x<m.x+m.w&&p.y>m.y&&p.y<m.y+m.h)dropT=i;
+  drag.ptr=dropT?[p.x,p.y]:null; // au-dessus d'un autre élément : on trace une flèche, l'élément reste à sa place
+  if(drag.root){drag.x=drag.bx+(dropT?0:dx/view.k);drag.y=drag.by+(dropT?0:dy/view.k)}
+  else drag.pin=dropT?null:{ox:Math.round(drag.o.x+dx/view.k),oy:Math.round(drag.o.y+dy/view.k)};
   render();
 });
 function endPtr(e){
@@ -474,8 +535,9 @@ function endPtr(e){
   if(d.moved){
     if((!d.id&&!d.bend)||linking||!ready)return;
     if(d.bend)return commit(Object.fromEntries([...d.live].filter(([i])=>items.has(i)).map(([i,v])=>[i,{...items.get(i),mx:Math.round(v.x),my:Math.round(v.y)}])));
+    if(t&&N(t))return join(d.id,t);
     if(d.root)return commit({[d.id]:{...N(d.id),x:d.x,y:d.y,fix:true}});
-    return t&&N(t)?attach(d.id,t):commit({[d.id]:{...N(d.id),...d.pin}});
+    return commit({[d.id]:{...N(d.id),...d.pin}});
   }
   if(linking){if(d.id)return link(d.id);const f=linking;linking=null;return addObjective(toWorld(e),f)}
   if(d.id&&d.part==='chk')return toggle(d.id);
@@ -483,13 +545,9 @@ function endPtr(e){
   const now=Date.now(),dbl=lastTap.id===(d.id||'vide')&&now-lastTap.at<350;lastTap={id:d.id||'vide',at:now};
   if(d.id&&dbl){lastTap={};return edit(d.id)}
   if(!d.id&&!d.link&&!d.branch&&dbl){lastTap={};return addObjective(toWorld(e))}
-  select(d.id||d.link||(N(d.branch)?d.branch:null));
+  sel=d.id||d.link||null;branchSel=sel?null:N(d.branch)?d.branch:null;render();
 }
 stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',endPtr);
-function attach(id,par){ // lâché sur un autre élément : devient sa sous-tâche
-  const m={...auto(N(id)),parent:par,order:nextOrder(par)};if(isRoot(par)){m.side=sideOf(id);m.color??=ch(par).length%NP}
-  const c={[id]:m};if(N(par).fold)c[par]={...N(par),fold:false};commit(c);toast(`Rattaché à « ${name(par)} ».`);
-}
 stage.addEventListener('wheel',e=>{if(e.target.closest('#bar,#legend'))return;e.preventDefault();const r=stage.getBoundingClientRect(),u=e.deltaMode?16:1;
   if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*u*.008),e.clientX-r.left,e.clientY-r.top);else{view.x-=(e.shiftKey?e.deltaY:e.deltaX)*u;view.y-=(e.shiftKey?0:e.deltaY)*u;setView()}},{passive:false});
 
@@ -517,8 +575,9 @@ document.addEventListener('keydown',e=>{
   if(mod&&k.toLowerCase()==='y'){e.preventDefault();return step(redo,undo,'a')}
   if(document.querySelector('dialog[open]'))return;
   if(document.activeElement!==stage&&document.activeElement!==document.body)return;
-  if(k==='Escape'){if(linking)linking=null;else sel=null;return render()}
+  if(k==='Escape'){if(linking)linking=null;else sel=branchSel=null;return render()}
   if(k.startsWith('Arrow')&&!mod){e.preventDefault();if(e.altKey&&N(sel)&&(k==='ArrowUp'||k==='ArrowDown'))return shift(k==='ArrowUp'?-1:1);return move(k)}
+  if((k==='Delete'||k==='Backspace')&&N(branchSel)){e.preventDefault();return untie(branchSel)}
   if((k==='Delete'||k==='Backspace')&&items.has(sel)){e.preventDefault();return remove(sel)}
   if(!N(sel)||mod||e.altKey)return;
   if(k==='Tab'&&!e.shiftKey){e.preventDefault();addChild(sel)}

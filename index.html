@@ -130,6 +130,23 @@ dialog input{width:100%;min-height:44px;font:inherit;font-size:16px;color:inheri
 <dialog id="dMaps" aria-labelledby="hMaps"><h2 id="hMaps">Mes cartes</h2><p class="fine">Les cartes ouvertes sur cet appareil.</p>
 <ul id="mapList"></ul>
 <div class="btns"><button class="main" id="bNew">Nouvelle carte</button><button id="bSave">Sauvegarder dans un fichier</button><button id="bLoad">Ouvrir un fichier</button><input type="file" id="file" accept=".json,application/json" hidden><button data-close>Fermer</button></div></dialog>
+<style>
+#dChoice{width:min(500px,calc(100vw - 32px));max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px;overflow:auto}
+#dChoice::backdrop{background:#0007}
+#dChoice h2{font-size:20px;margin:0 0 4px}#dChoice h3{font-size:14px;font-weight:600;color:var(--mute);margin:10px 0 2px}#dChoice p{margin:0 0 12px;font-size:15px;color:var(--mute)}
+#dChoice input:not([type=checkbox]){flex:1;min-width:0;width:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:0 12px;margin:0}
+#optList{max-height:min(300px,38vh);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 12px 8px;margin:10px 0}
+#optList label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#optList input{width:20px;height:20px;flex:none;accent-color:var(--hi);margin:0}
+#optList span{overflow-wrap:anywhere}#optList small{display:block;font-size:13px;color:var(--mute)}
+.line{display:flex;gap:8px;margin-top:10px}
+</style>
+<dialog id="dChoice" aria-labelledby="hChoice"><form id="fChoice"><h2 id="hChoice">Choix « OU »</h2>
+<p id="pChoice"></p>
+<input id="optName" maxlength="200" placeholder="La question, si vous voulez la nommer" aria-label="Question du choix, facultative">
+<div class="line"><input id="optFind" type="search" placeholder="Filtrer les éléments existants" aria-label="Filtrer les éléments existants"></div>
+<div id="optList"></div>
+<div class="line"><input id="optNew" maxlength="600" placeholder="Ou une nouvelle option" aria-label="Nouvelle option"><button type="button" id="optAdd">Ajouter</button></div>
+<div class="line"><button class="main" id="optOk"></button><button type="button" id="optNo">Annuler</button></div></form></dialog>
 <script type="module">
 import {openMap,maps,forget,newId,validId} from './sync.js';
 {
@@ -357,7 +374,7 @@ function bar(){
     if(first)sw(-1,...first);for(let k=0;k<NP;k++)sw(k,`var(--p${k})`,mean(k)||'Couleur '+(k+1))};
   if(linking){A.append(el('span','',`Touchez ce dont « ${name(linking)} » dépend, ou le vide pour créer un nouvel objectif.`));btn('Annuler',()=>{linking=null;render()})}
   else if(n){
-    const ou=isOu(sel);btn(ou?'+ Option':'+ Tâche',()=>addChild(sel),'main');btn('+ Choix OU',()=>addChoice(sel));btn(ou?'Relier une option…':'Dépend de…',()=>{linking=sel;render()});
+    const ou=isOu(sel);btn(ou?'+ Option':'+ Tâche',()=>addChild(sel),'main');btn('+ Choix OU',()=>openChoice(sel));if(ou)btn('Choisir les options…',()=>openChoice(null,sel));else btn('Dépend de…',()=>{linking=sel;render()});
     for(const o of choices(sel)){const k=kept(o)===sel;btn(k?'Ne plus retenir':'Retenir cette option',()=>{const {pick,...rest}=N(o);commit({[o]:k?rest:{...rest,pick:sel}})}).setAttribute('aria-pressed',k)}
     if(!ou&&!ch(sel).length)btn(n.done?'Rouvrir':'Terminer',()=>toggle(sel));
     btn(ou?'Nommer le choix':'Renommer',()=>edit(sel));
@@ -399,10 +416,40 @@ function make(p,order){
 }
 function born(id,extra){fresh=id;sel=id;commit(extra);edit(id);reveal(id)}
 function addChild(p){if(!N(p)||!ready)return;if(editing)stopEdit();const [id,n]=make(p,nextOrder(p)),c={[id]:n};if(N(p).fold)c[p]={...N(p),fold:false};born(id,c)}
-function addChoice(p){ // un choix OU, avec sa première option à nommer
-  if(!N(p)||!ready)return;if(editing)stopEdit();
-  const [o,c]=make(p,nextOrder(p)),id=uid();c.kind='ou';delete c.color;
-  const e={[o]:c,[id]:{t:'n',parent:o,text:'',order:1,done:false,fold:false,color:0}};if(N(p).fold)e[p]={...N(p),fold:false};born(id,e);
+// Fenêtre des options : crée un choix sous "p", ou modifie le choix "o"
+let pickBox=null;
+function openChoice(p,o){
+  if(!ready||!N(p||o))return;if(editing)stopEdit();
+  const no=new Set(o?subtree(o).filter(i=>i!==o&&!ch(o).includes(i)):[]);for(let i=p||o;N(i);i=N(i).parent)no.add(i); // ce qui contient le choix ne peut pas en être une option
+  const c=[...items.keys()].filter(i=>N(i)&&!no.has(i)&&!isOu(i)&&(N(i).text||'').trim());
+  pickBox={p,o,on:new Set(o?options(o):[]),neu:[],list:[['Objectifs',c.filter(isObj)],['Tâches',c.filter(i=>!isObj(i))]]};
+  $('pChoice').textContent=`« ${name(p||N(o).parent||o)} » passe par l’une de ces options :`;
+  $('optName').value=o?N(o).text||'':'';$('optFind').value=$('optNew').value='';$('optFind').parentNode.hidden=c.length<8;
+  $('optOk').textContent=o?'Enregistrer':'Créer le choix';listOptions();$('dChoice').showModal();
+}
+function listOptions(){
+  const L=$('optList'),q=$('optFind').value.trim().toLowerCase(),{on,neu,list}=pickBox;L.textContent='';
+  const row=(t,sub,checked,set)=>{const l=el('label'),i=el('input'),s=el('span','',t);i.type='checkbox';i.checked=checked;i.onchange=()=>{set(i.checked);count()};if(sub)s.append(el('small','',sub));l.append(i,s);L.append(l)};
+  if(neu.length)L.append(el('h3','','Nouvelles options'));for(const x of neu)row(x.t,'',x.on,v=>x.on=v);
+  let n=0;for(const [h,ids] of list){const a=ids.filter(i=>name(i).toLowerCase().includes(q));if(!a.length)continue;n+=a.length;L.append(el('h3','',h));for(const i of a)row(name(i),isRoot(i)?'':'dans « '+name(N(i).parent)+' »',on.has(i),v=>v?on.add(i):on.delete(i))}
+  if(!n)L.append(el('p','',q?'Aucun élément ne correspond.':'Aucun autre élément sur la carte : ajoutez une option ci-dessous.'));
+  count();
+}
+const count=()=>{const k=pickBox.on.size+pickBox.neu.filter(x=>x.on).length+($('optNew').value.trim()?1:0);$('optOk').disabled=!pickBox.o&&!k};
+function addOption(){const t=$('optNew').value.trim();if(!t)return;pickBox.neu.push({t,on:true});$('optNew').value='';listOptions();$('optList').scrollTop=0;$('optNew').focus()}
+function saveChoice(){
+  addOption();const {p,o,on,neu}=pickBox,c={};let id=o;$('dChoice').close();if(!N(p||o))return;
+  const t=$('optName').value.trim();
+  if(o){if(t!==(N(o).text||''))c[o]={...N(o),text:t}}
+  else{const [a,n]=make(p,nextOrder(p));id=a;delete n.color;c[a]={...n,kind:'ou',text:t};if(N(p).fold)c[p]={...N(p),fold:false}}
+  const had=o?options(o):[],kidsNow=o?ch(o):[];
+  let ord=o?nextOrder(o):1;const host=p||N(o).parent;
+  for(const i of on)if(N(i)&&!had.includes(i)){
+    if(host&&N(i).parent===host){const {side,...n}=auto(N(i));c[i]={...n,parent:id,order:ord++}} // déjà sous le même élément : devient une option au lieu de rester obligatoire
+    else c[uid()]={t:'l',from:id,to:i}}
+  for(const i of had)if(!on.has(i)){if(kidsNow.includes(i))Object.assign(c,free(i,'m'));else for(const [l,x] of links())if(x.from===o&&x.to===i)c[l]=null}
+  neu.filter(x=>x.on).forEach((x,i)=>c[uid()]={t:'n',parent:id,text:x.t,order:ord+i,done:false,fold:false,color:(kidsNow.length+i)%NP});
+  sel=id;branchSel=null;if(Object.keys(c).length)commit(c);else render();reveal(id);stage.focus({preventScroll:true});
 }
 function addSibling(id){
   if(isRoot(id))return addChild(id);
@@ -570,10 +617,9 @@ document.addEventListener('keydown',e=>{
     else if(k==='Tab'){e.preventDefault();const id=editing;stopEdit();if(N(id)&&!e.shiftKey)addChild(id)}
     return;
   }
-  if(document.activeElement?.matches('input,textarea'))return;
+  if(document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea'))return;
   if(mod&&k.toLowerCase()==='z'){e.preventDefault();return e.shiftKey?step(redo,undo,'a'):step(undo,redo,'b')}
   if(mod&&k.toLowerCase()==='y'){e.preventDefault();return step(redo,undo,'a')}
-  if(document.querySelector('dialog[open]'))return;
   if(document.activeElement!==stage&&document.activeElement!==document.body)return;
   if(k==='Escape'){if(linking)linking=null;else sel=branchSel=null;return render()}
   if(k.startsWith('Arrow')&&!mod){e.preventDefault();if(e.altKey&&N(sel)&&(k==='ArrowUp'||k==='ArrowDown'))return shift(k==='ArrowUp'?-1:1);return move(k)}
@@ -586,6 +632,9 @@ document.addEventListener('keydown',e=>{
   else if(k.length===1)edit(sel,'');
 });
 $('bObj').onclick=$('bFirst').onclick=()=>addObjective();
+$('fChoice').onsubmit=e=>{e.preventDefault();saveChoice()};$('optNo').onclick=()=>$('dChoice').close();$('optAdd').onclick=addOption;
+$('optFind').oninput=listOptions;$('optNew').oninput=count;$('optFind').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+$('optNew').onkeydown=e=>{if(e.key==='Enter'&&$('optNew').value.trim()){e.preventDefault();addOption()}};
 $('bReady').onclick=()=>{focusMode=!focusMode;render()};
 $('bUndo').onclick=()=>step(undo,redo,'b');$('bRedo').onclick=()=>step(redo,undo,'a');
 $('zIn').onclick=()=>zoomAt(1.25);$('zOut').onclick=()=>zoomAt(.8);$('zFit').onclick=fit;
